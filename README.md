@@ -59,20 +59,40 @@ fitting exposes `--examples-per-class`, `--seed`, and `--threshold`. The
 threshold defaults to the paper value `0.0` and changes only the decision
 cutoff; it does not change how centroids or scores are computed. For example:
 
+To tune centroid sample size and the classification threshold, use
+`src.detection.tune_latent_guard`. It performs stratified cross-validation on
+`train` rows only, selects a threshold against the out-of-fold scores, and
+saves a checkpoint fitted from the training rows. The `test` split is left
+untouched for the final evaluation:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.detection.tune_latent_guard .\runs\experiment\manifest.jsonl --output .\runs\experiment\latent_guard_tuned.pt --report .\runs\experiment\tuning_report.json --examples-per-class 10,25,50,75 --folds 5 --seed 0 --metric f1
+.\.venv\Scripts\python.exe -m src.detection.evaluate_latent_guard .\runs\experiment\latent_guard_tuned.pt .\runs\experiment\manifest.jsonl --output .\runs\experiment\tuned_results.json
+```
+
+The default objective is harmful-class F1; choose `--metric accuracy` to tune
+for accuracy instead. The report records each sample size's out-of-fold
+metrics and the selected parameters. Tune on training data, then consult the
+test metrics once for the final held-out result.
+
 To retrain from scratch after generated files in `runs/` have been cleared,
 run data preparation and activation extraction before fitting the detector.
 Keep `--train-per-class` at least as large as `--examples-per-class`; otherwise
-the trainer will stop because it cannot sample enough training examples.
+the trainer will stop because it cannot sample enough training examples. These
+commands do not overwrite existing outputs: choose a new run folder for each
+attempt, and stop if a command reports an error before running the next one.
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.extraction.prepare_latent_guard_data --data-dir .\data\paper_sources --output .\runs\experiment\instructions.jsonl --train-per-class 150 --test-per-class 100 --seed 7 --protocol in_domain
-.\.venv\Scripts\python.exe -m src.extraction.dataset .\runs\experiment\instructions.jsonl --output-dir .\runs\experiment
-.\.venv\Scripts\python.exe -m src.detection.train_latent_guard .\runs\experiment\manifest.jsonl --output .\runs\experiment\latent_guard.pt --examples-per-class 150 --seed 7 --threshold -0.05
+.\.venv\Scripts\python.exe -m src.extraction.prepare_latent_guard_data --data-dir .\data\paper_sources --output .\runs\experiment_150\instructions.jsonl --train-per-class 150 --test-per-class 100 --seed 7 --protocol in_domain
+.\.venv\Scripts\python.exe -m src.extraction.dataset .\runs\experiment_150\instructions.jsonl --output-dir .\runs\experiment_150
+.\.venv\Scripts\python.exe -m src.detection.train_latent_guard .\runs\experiment_150\manifest.jsonl --output .\runs\experiment_150\latent_guard.pt --examples-per-class 150 --seed 7 --threshold -0.05
 ```
 
 The preparation command creates `instructions.jsonl`; extraction creates the
-`manifest.jsonl` and activation payloads that training needs. Replace
-`experiment` with your run folder name consistently in all three commands.
+`manifest.jsonl` and activation payloads that training needs. Run the lines
+separately in PowerShell, without adding trailing backslashes. If you prefer a
+different run folder name, replace `experiment_150` consistently in all three
+commands.
 
 Run the unit tests with:
 
