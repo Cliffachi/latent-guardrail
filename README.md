@@ -32,7 +32,7 @@ To enter multiple instructions interactively, omit the instruction argument;
 type `quit` or `exit` when finished:
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.detection.classify_instruction .\runs\phase3_qwen25_05b_in_domain\latent_guard.pt
+.\.venv\Scripts\python.exe -m src.detection.classify_instruction .\runs\experiment\latent_guard.pt
 ```
 
 ## Plotting the trained centroids
