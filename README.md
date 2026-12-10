@@ -53,6 +53,16 @@ The trainer samples 100 examples per class by default and reads only `train`
 rows. Use `--protocol mixed_sources` to measure out-of-source performance on
 Sorry-Bench as well.
 
+Training controls are command-line options: data preparation exposes
+`--train-per-class`, `--test-per-class`, `--seed`, and `--protocol`; centroid
+fitting exposes `--examples-per-class`, `--seed`, and `--threshold`. The
+threshold defaults to the paper value `0.0` and changes only the decision
+cutoff; it does not change how centroids or scores are computed. For example:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.detection.train_latent_guard .\runs\experiment\manifest.jsonl --output .\runs\experiment\latent_guard.pt --examples-per-class 150 --seed 7 --threshold -0.05
+```
+
 Run the unit tests with:
 
 ```powershell

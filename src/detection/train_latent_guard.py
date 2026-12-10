@@ -66,6 +66,7 @@ def fit_from_manifest(
     *,
     examples_per_class: int = 100,
     seed: int = 0,
+    threshold: float = 0.0,
 ) -> LatentGuard:
     """Sample train-only payloads, fit class centroids, and save the guard."""
     if examples_per_class < 1:
@@ -107,7 +108,7 @@ def fit_from_manifest(
     if model_id is not None and not isinstance(model_id, str):
         raise ValueError("Training payload model_id values must be strings")
 
-    guard = LatentGuard(threshold=0.0).fit(harmful, harmless, model_id=model_id)
+    guard = LatentGuard(threshold=threshold).fit(harmful, harmless, model_id=model_id)
     guard.save(output_path)
     return guard
 
@@ -118,6 +119,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("src/detection/latent_guard.pt"))
     parser.add_argument("--examples-per-class", type=int, default=100)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--threshold", type=float, default=0.0,
+                        help="Score cutoff for harmful predictions (default: 0.0)")
     args = parser.parse_args()
 
     guard = fit_from_manifest(
@@ -125,11 +128,13 @@ def main() -> None:
         args.output,
         examples_per_class=args.examples_per_class,
         seed=args.seed,
+        threshold=args.threshold,
     )
     assert guard.harmful_centroid is not None
     print(f"Model: {guard.model_id or 'unspecified'}")
     print(f"Centroids: {tuple(guard.harmful_centroid.shape)}")
     print(f"Examples per class: {args.examples_per_class}")
+    print(f"Threshold: {args.threshold}")
     print(f"Saved: {args.output}")
 
 
